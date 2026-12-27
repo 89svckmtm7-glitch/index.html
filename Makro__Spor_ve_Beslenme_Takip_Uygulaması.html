@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitTrack - Makro & Spor Takibi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        darkbg: '#09090b',
+                        cardbg: '#18181b',
+                        cardborder: '#27272a',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #09090b;
+            color: #f4f4f5;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Özel kaydırma çubuğu */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #09090b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27272a;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f3f46;
+        }
+        /* İlerleme çubuğu geçiş animasyonu */
+        .progress-transition {
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased pb-20 md:pb-10">
+
+    <!-- Üst Başlık / Navigasyon Barı -->
+    <header class="sticky top-0 z-30 bg-zinc-950/80 backdrop-blur-md border-b border-zinc-800/80">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">FitTrack</h1>
+                    <p id="header-date-display" class="text-xs text-zinc-400 font-medium">Yükleniyor...</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="btn-go-today" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-lg border border-zinc-700 transition active:scale-95">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    Bugüne Dön
+                </button>
+                <button id="btn-open-goals" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-lg border border-zinc-700 transition active:scale-95" title="Günlük Hedefleri Düzenle">
+                    <svg class="w-4 h-4 text-zinc-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    <span>Hedefler</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobil "Bugüne Dön" Barı (Eğer seçili gün bugün değilse mobilde görünür) -->
+    <div id="mobile-today-banner" class="hidden sm:hidden bg-zinc-900 border-b border-zinc-800 px-4 py-2 flex items-center justify-between">
+        <span id="mobile-date-text" class="text-xs text-zinc-300 font-medium"></span>
+        <button onclick="goToToday()" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300">Bugüne Dön</button>
+    </div>
+
+    <!-- Ana İçerik -->
+    <main class="max-w-6xl mx-auto px-4 pt-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- SOL KOLON: Günlük Özet, Switchler ve Yemek Ekleme (Mobil: Üstte, Masaüstü: 7/12) -->
+        <div class="lg:col-span-7 space-y-5">
+
+            <!-- 1. Hızlı İşaretleme Kartları (Spor & Fast Food) -->
+            <section class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <!-- Spora Gittin mi? -->
+                <div id="card-gym" class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between transition-all duration-200 cursor-pointer select-none hover:border-zinc-700" onclick="toggleGym()">
+                    <div class="flex items-center gap-3.5">
+                        <div id="icon-gym-bg" class="w-11 h-11 rounded-xl bg-zinc-800 flex items-center justify-center transition-colors">
+                            <svg id="icon-gym" class="w-6 h-6 text-zinc-400 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-semibold text-white">Spora Gittin mi?</h3>
+                            <p id="status-gym-text" class="text-xs font-medium text-zinc-400 mt-0.5">Hayır, gidilmedi</p>
+                        </div>
+                    </div>
+                    <!-- Toggle Switch -->
+                    <div id="switch-gym-bg" class="w-12 h-7 rounded-full bg-zinc-800 p-1 transition-colors flex items-center">
+                        <div id="switch-gym-dot" class="w-5 h-5 rounded-full bg-zinc-400 shadow-sm transform transition-transform duration-200"></div>
+                    </div>
+                </div>
+
+                <!-- Fast Food Yedin mi? -->
+                <div id="card-fastfood" class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between transition-all duration-200 cursor-pointer select-none hover:border-zinc-700" onclick="toggleFastFood()">
+                    <div class="flex items-center gap-3.5">
+                        <div id="icon-ff-bg" class="w-11 h-11 rounded-xl bg-emerald-500/15 flex items-center justify-center transition-colors">
+                            <svg id="icon-ff" class="w-6 h-6 text-emerald-400 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-semibold text-white">Fast Food Yedin mi?</h3>
+                            <p id="status-ff-text" class="text-xs font-medium text-emerald-400 mt-0.5">Hayır, temiz beslendin!</p>
+                        </div>
+                    </div>
+                    <!-- Toggle Switch -->
+                    <div id="switch-ff-bg" class="w-12 h-7 rounded-full bg-emerald-500/20 p-1 transition-colors flex items-center">
+                        <div id="switch-ff-dot" class="w-5 h-5 rounded-full bg-emerald-400 shadow-sm transform transition-transform duration-200"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. Günlük Makro İlerleme Kartı -->
+            <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">
+                        <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                        Günlük Makrolar
+                    </h2>
+                    <span id="macro-kcal-percent" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-300">%0</span>
+                </div>
+
+                <!-- Kalori (Ana Bar) -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-end">
+                        <div>
+                            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Kalori</span>
+                            <div class="flex items-baseline gap-1.5 mt-0.5">
+                                <span id="val-kcal" class="text-2xl font-extrabold text-white">0</span>
+                                <span class="text-xs text-zinc-400">/ <span id="goal-kcal">1200</span> kcal</span>
+                            </div>
+                        </div>
+                        <span id="rem-kcal" class="text-xs font-medium text-emerald-400">1200 kcal kaldı</span>
+                    </div>
+                    <div class="w-full h-3 bg-zinc-800 rounded-full overflow-hidden">
+                        <div id="bar-kcal" class="h-full bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full progress-transition" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Protein, Karbonhidrat, Yağ -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+                    <!-- Protein -->
+                    <div class="bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-3 space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-semibold text-rose-400">Protein</span>
+                            <span id="rem-protein" class="text-[11px] text-zinc-400">160g kaldı</span>
+                        </div>
+                        <div class="flex items-baseline gap-1">
+                            <span id="val-protein" class="text-lg font-bold text-white">0</span>
+                            <span class="text-xs text-zinc-500">/ <span id="goal-protein">160</span>g</span>
+                        </div>
+                        <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
+                            <div id="bar-protein" class="h-full bg-rose-500 rounded-full progress-transition" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Karbonhidrat -->
+                    <div class="bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-3 space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-semibold text-amber-400">Karb</span>
+                            <span id="rem-carbs" class="text-[11px] text-zinc-400">120g kaldı</span>
+                        </div>
+                        <div class="flex items-baseline gap-1">
+                            <span id="val-carbs" class="text-lg font-bold text-white">0</span>
+                            <span class="text-xs text-zinc-500">/ <span id="goal-carbs">120</span>g</span>
+                        </div>
+                        <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
+                            <div id="bar-carbs" class="h-full bg-amber-500 rounded-full progress-transition" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Yağ -->
+                    <div class="bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-3 space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-semibold text-sky-400">Yağ</span>
+                            <span id="rem-fat" class="text-[11px] text-zinc-400">40g kaldı</span>
+                        </div>
+                        <div class="flex items-baseline gap-1">
+                            <span id="val-fat" class="text-lg font-bold text-white">0</span>
+                            <span class="text-xs text-zinc-500">/ <span id="goal-fat">40</span>g</span>
+                        </div>
+                        <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
+                            <div id="bar-fat" class="h-full bg-sky-500 rounded-full progress-transition" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. Yemek / Makro Ekleme Formu -->
+            <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+                <h2 class="text-base font-bold text-white mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+                    Öğün / Makro Ekle
+                </h2>
+                <form id="food-form" class="space-y-3.5">
+                    <div>
+                        <label for="food-name" class="block text-xs font-medium text-zinc-400 mb-1">Yemek / Öğün Adı (Opsiyonel)</label>
+                        <input type="text" id="food-name" placeholder="Örn: Tavuk Göğsü & Pirinç" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500 transition">
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div>
+                            <label for="food-kcal" class="block text-xs font-medium text-zinc-400 mb-1">Kalori (kcal) *</label>
+                            <input type="number" id="food-kcal" min="0" step="1" required placeholder="0" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-blue-500 transition">
+                        </div>
+                        <div>
+                            <label for="food-protein" class="block text-xs font-medium text-rose-400/90 mb-1">Protein (g)</label>
+                            <input type="number" id="food-protein" min="0" step="0.1" placeholder="0" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-rose-500 transition">
+                        </div>
+                        <div>
+                            <label for="food-carbs" class="block text-xs font-medium text-amber-400/90 mb-1">Karb (g)</label>
+                            <input type="number" id="food-carbs" min="0" step="0.1" placeholder="0" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-amber-500 transition">
+                        </div>
+                        <div>
+                            <label for="food-fat" class="block text-xs font-medium text-sky-400/90 mb-1">Yağ (g)</label>
+                            <input type="number" id="food-fat" min="0" step="0.1" placeholder="0" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-sky-500 transition">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 rounded-xl transition active:scale-[0.98] shadow-lg shadow-emerald-900/20 flex items-center justify-center gap-2 text-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                        Bugüne Ekle
+                    </button>
+                </form>
+            </section>
+
+            <!-- 4. Bugün Yenilenler Listesi -->
+            <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">
+                        <svg class="w-5 h-5 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+                        Bugün Yenilenler
+                    </h2>
+                    <span id="meal-count" class="text-xs text-zinc-400 font-medium">0 kayıt</span>
+                </div>
+
+                <div id="food-list" class="space-y-2.5">
+                    <!-- Dinamik olarak doldurulacak -->
+                </div>
+            </section>
+        </div>
+
+        <!-- SAĞ KOLON: Aylık Takvim Görünümü (Mobil: Altta, Masaüstü: 5/12) -->
+        <div class="lg:col-span-5 space-y-5">
+            <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 lg:sticky lg:top-20">
+                <div class="flex items-center justify-between mb-5">
+                    <h2 id="calendar-month-year" class="text-base font-bold text-white capitalize">Aralık 2026</h2>
+                    <div class="flex items-center gap-1.5">
+                        <button id="btn-prev-month" class="p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition active:scale-95" title="Önceki Ay">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                        </button>
+                        <button id="btn-next-month" class="p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition active:scale-95" title="Sonraki Ay">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Haftanın Günleri -->
+                <div class="grid grid-cols-7 gap-1 text-center mb-2">
+                    <span class="text-[11px] font-semibold text-zinc-500">Pzt</span>
+                    <span class="text-[11px] font-semibold text-zinc-500">Sal</span>
+                    <span class="text-[11px] font-semibold text-zinc-500">Çar</span>
+                    <span class="text-[11px] font-semibold text-zinc-500">Per</span>
+                    <span class="text-[11px] font-semibold text-zinc-500">Cum</span>
+                    <span class="text-[11px] font-semibold text-zinc-500">Cmt</span>
+                    <span class="text-[11px] font-semibold text-zinc-500">Paz</span>
+                </div>
+
+                <!-- Takvim Günleri Grid -->
+                <div id="calendar-grid" class="grid grid-cols-7 gap-1.5">
+                    <!-- JS ile doldurulacak -->
+                </div>
+
+                <!-- Açıklama / Legend -->
+                <div class="mt-5 pt-4 border-t border-zinc-800 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] text-zinc-400">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span>Spor Yapıldı</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                        <span>Fast Food</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+                        <span>Makro Girildi</span>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <!-- Günlük Hedefleri Düzenleme Modalı -->
+    <div id="goals-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-white">Günlük Hedefler</h3>
+                <button id="btn-close-goals" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form id="goals-form" class="space-y-4">
+                <div>
+                    <label for="input-goal-kcal" class="block text-xs font-medium text-zinc-400 mb-1">Günlük Kalori Hedefi (kcal)</label>
+                    <input type="number" id="input-goal-kcal" min="100" required class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label for="input-goal-protein" class="block text-xs font-medium text-rose-400 mb-1">Protein (g)</label>
+                        <input type="number" id="input-goal-protein" min="0" required class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-rose-500">
+                    </div>
+                    <div>
+                        <label for="input-goal-carbs" class="block text-xs font-medium text-amber-400 mb-1">Karb (g)</label>
+                        <input type="number" id="input-goal-carbs" min="0" required class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label for="input-goal-fat" class="block text-xs font-medium text-sky-400 mb-1">Yağ (g)</label>
+                        <input type="number" id="input-goal-fat" min="0" required class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                    </div>
+                </div>
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" id="btn-cancel-goals" class="flex-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium py-2.5 rounded-xl text-sm transition">İptal</button>
+                    <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 rounded-xl text-sm transition">Kaydet</button>
+                </div>
+            </form>
+
+            <!-- Veri Yedekleme ve Geri Yükleme -->
+            <div class="mt-5 pt-5 border-t border-zinc-800 space-y-3">
+                <h4 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Veri Yedekleme</h4>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button type="button" id="btn-export-json" class="w-full inline-flex items-center justify-center gap-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-700 font-medium py-2.5 px-3 rounded-xl text-xs transition active:scale-[0.98]">
+                        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        Yedeği İndir (JSON)
+                    </button>
+                    <label for="input-import-json" class="w-full inline-flex items-center justify-center gap-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-700 font-medium py-2.5 px-3 rounded-xl text-xs transition cursor-pointer active:scale-[0.98]">
+                        <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                        Yedek Yükle
+                    </label>
+                    <input type="file" id="input-import-json" accept="application/json,.json" class="hidden">
+                </div>
+                <p class="text-[11px] text-zinc-500 leading-relaxed">Tüm günlük kayıtlarınızı ve hedeflerinizi tek dosya olarak yedekleyip başka bir cihazda geri yükleyebilirsiniz.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bildirim Toast Mesajı -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-zinc-800 border border-zinc-700 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-300">
+        İşlem başarılı
+    </div>
+
+    <script>
+        // ==========================================
+        // VERİ YÖNETİMİ VE LOCALSTORAGE
+        // ==========================================
+        const STORAGE_KEY_LOGS = 'fittrack_daily_logs_v1';
+        const STORAGE_KEY_GOALS = 'fittrack_macro_goals_v1';
+
+        const DEFAULT_GOALS = {
+            kcal: 1200,
+            protein: 160,
+            carbs: 120,
+            fat: 40
+        };
+
+        const MONTHS_TR = [
+            'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
+            'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'
+        ];
+
+        const DAYS_TR = [
+            'Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'
+        ];
+
+        // Uygulama Durumu (State)
+        let dailyLogs = loadLogs();
+        let goals = loadGoals();
+        let todayKey = formatDateKey(new Date());
+        let selectedDateKey = todayKey;
+
+        let currentCalendarDate = new Date();
+        currentCalendarDate.setDate(1); // Ayın ilk günü
+
+        function loadLogs() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_LOGS);
+                return raw ? JSON.parse(raw) : {};
+            } catch (e) {
+                console.error('Loglar yüklenemedi:', e);
+                return {};
+            }
+        }
+
+        function saveLogs() {
+            try {
+                localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(dailyLogs));
+            } catch (e) {
+                console.error('Loglar kaydedilemedi:', e);
+            }
+        }
+
+        function loadGoals() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_GOALS);
+                return raw ? { ...DEFAULT_GOALS, ...JSON.parse(raw) } : { ...DEFAULT_GOALS };
+            } catch (e) {
+                return { ...DEFAULT_GOALS };
+            }
+        }
+
+        function saveGoals() {
+            try {
+                localStorage.setItem(STORAGE_KEY_GOALS, JSON.stringify(goals));
+            } catch (e) {
+                console.error('Hedefler kaydedilemedi:', e);
+            }
+        }
+
+        function formatDateKey(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function parseDateKey(key) {
+            const [y, m, d] = key.split('-').map(Number);
+            return new Date(y, m - 1, d);
+        }
+
+        function formatReadableDate(key) {
+            const d = parseDateKey(key);
+            const dayName = DAYS_TR[d.getDay()];
+            const day = d.getDate();
+            const month = MONTHS_TR[d.getMonth()];
+            const year = d.getFullYear();
+            return `${day} ${month} ${year}, ${dayName}`;
+        }
+
+        function getDayData(key) {
+            if (!dailyLogs[key]) {
+                return {
+                    gym: false,
+                    fastFood: false,
+                    meals: []
+                };
+            }
+            return dailyLogs[key];
+        }
+
+        function ensureDayData(key) {
+            if (!dailyLogs[key]) {
+                dailyLogs[key] = {
+                    gym: false,
+                    fastFood: false,
+                    meals: []
+                };
+            }
+            return dailyLogs[key];
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2000);
+        }
+
+        // ==========================================
+        // ARAYÜZ GÜNCELLEME FONKSİYONLARI
+        // ==========================================
+        function renderAll() {
+            renderHeader();
+            renderToggles();
+            renderMacros();
+            renderFoodList();
+            renderCalendar();
+        }
+
+        function renderHeader() {
+            const readable = formatReadableDate(selectedDateKey);
+            const isToday = selectedDateKey === todayKey;
+            document.getElementById('header-date-display').textContent = isToday ? `${readable} (Bugün)` : readable;
+
+            const mobileBanner = document.getElementById('mobile-today-banner');
+            const mobileText = document.getElementById('mobile-date-text');
+            if (!isToday) {
+                mobileBanner.classList.remove('hidden');
+                mobileText.textContent = `Görüntülenen: ${readable}`;
+            } else {
+                mobileBanner.classList.add('hidden');
+            }
+        }
+
+        function renderToggles() {
+            const data = getDayData(selectedDateKey);
+
+            // Spor Switch
+            const cardGym = document.getElementById('card-gym');
+            const iconGymBg = document.getElementById('icon-gym-bg');
+            const iconGym = document.getElementById('icon-gym');
+            const statusGymText = document.getElementById('status-gym-text');
+            const switchGymBg = document.getElementById('switch-gym-bg');
+            const switchGymDot = document.getElementById('switch-gym-dot');
+
+            if (data.gym) {
+                cardGym.className = 'bg-emerald-950/30 border border-emerald-500/40 rounded-2xl p-4 flex items-center justify-between transition-all duration-200 cursor-pointer select-none';
+                iconGymBg.className = 'w-11 h-11 rounded-xl bg-emerald-500/20 flex items-center justify-center transition-colors';
+                iconGym.className = 'w-6 h-6 text-emerald-400 transition-colors';
+                statusGymText.textContent = 'Evet, gidildi! 💪';
+                statusGymText.className = 'text-xs font-semibold text-emerald-400 mt-0.5';
+                switchGymBg.className = 'w-12 h-7 rounded-full bg-emerald-500 p-1 transition-colors flex items-center';
+                switchGymDot.className = 'w-5 h-5 rounded-full bg-white shadow-sm transform translate-x-5 transition-transform duration-200';
+            } else {
+                cardGym.className = 'bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between transition-all duration-200 cursor-pointer select-none hover:border-zinc-700';
+                iconGymBg.className = 'w-11 h-11 rounded-xl bg-zinc-800 flex items-center justify-center transition-colors';
+                iconGym.className = 'w-6 h-6 text-zinc-400 transition-colors';
+                statusGymText.textContent = 'Hayır, gidilmedi';
+                statusGymText.className = 'text-xs font-medium text-zinc-400 mt-0.5';
+                switchGymBg.className = 'w-12 h-7 rounded-full bg-zinc-800 p-1 transition-colors flex items-center';
+                switchGymDot.className = 'w-5 h-5 rounded-full bg-zinc-400 shadow-sm transform translate-x-0 transition-transform duration-200';
+            }
+
+            // Fast Food Switch
+            const cardFF = document.getElementById('card-fastfood');
+            const iconFFBg = document.getElementById('icon-ff-bg');
+            const iconFF = document.getElementById('icon-ff');
+            const statusFFText = document.getElementById('status-ff-text');
+            const switchFFBg = document.getElementById('switch-ff-bg');
+            const switchFFDot = document.getElementById('switch-ff-dot');
+
+            if (data.fastFood) {
+                cardFF.className = 'bg-rose-950/30 border border-rose-500/40 rounded-2xl p-4 flex items-center justify-between transition-all duration-200 cursor-pointer select-none';
+                iconFFBg.className = 'w-11 h-11 rounded-xl bg-rose-500/20 flex items-center justify-center transition-colors';
+                iconFF.className = 'w-6 h-6 text-rose-400 transition-colors';
+                statusFFText.textContent = 'Evet, yendi 🍔';
+                statusFFText.className = 'text-xs font-semibold text-rose-400 mt-0.5';
+                switchFFBg.className = 'w-12 h-7 rounded-full bg-rose-500 p-1 transition-colors flex items-center';
+                switchFFDot.className = 'w-5 h-5 rounded-full bg-white shadow-sm transform translate-x-5 transition-transform duration-200';
+            } else {
+                cardFF.className = 'bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between transition-all duration-200 cursor-pointer select-none hover:border-zinc-700';
+                iconFFBg.className = 'w-11 h-11 rounded-xl bg-emerald-500/15 flex items-center justify-center transition-colors';
+                iconFF.className = 'w-6 h-6 text-emerald-400 transition-colors';
+                statusFFText.textContent = 'Hayır, temiz beslendin!';
+                statusFFText.className = 'text-xs font-medium text-emerald-400 mt-0.5';
+                switchFFBg.className = 'w-12 h-7 rounded-full bg-emerald-500/20 p-1 transition-colors flex items-center';
+                switchFFDot.className = 'w-5 h-5 rounded-full bg-emerald-400 shadow-sm transform translate-x-0 transition-transform duration-200';
+            }
+        }
+
+        function renderMacros() {
+            const data = getDayData(selectedDateKey);
+            const totals = data.meals.reduce((acc, m) => {
+                acc.kcal += Number(m.kcal) || 0;
+                acc.protein += Number(m.protein) || 0;
+                acc.carbs += Number(m.carbs) || 0;
+                acc.fat += Number(m.fat) || 0;
+                return acc;
+            }, { kcal: 0, protein: 0, carbs: 0, fat: 0 });
+
+            // Yuvarlama
+            const formatNum = (n) => Number.isInteger(n) ? n : n.toFixed(1);
+
+            // Hedefleri yaz
+            document.getElementById('goal-kcal').textContent = goals.kcal;
+            document.getElementById('goal-protein').textContent = goals.protein;
+            document.getElementById('goal-carbs').textContent = goals.carbs;
+            document.getElementById('goal-fat').textContent = goals.fat;
+
+            // Tüketilenleri yaz
+            document.getElementById('val-kcal').textContent = Math.round(totals.kcal);
+            document.getElementById('val-protein').textContent = formatNum(totals.protein);
+            document.getElementById('val-carbs').textContent = formatNum(totals.carbs);
+            document.getElementById('val-fat').textContent = formatNum(totals.fat);
+
+            // Kalanları hesapla
+            updateRemaining('rem-kcal', goals.kcal - totals.kcal, 'kcal');
+            updateRemaining('rem-protein', goals.protein - totals.protein, 'g');
+            updateRemaining('rem-carbs', goals.carbs - totals.carbs, 'g');
+            updateRemaining('rem-fat', goals.fat - totals.fat, 'g');
+
+            // İlerleme çubukları
+            const kcalPct = goals.kcal > 0 ? Math.min(100, (totals.kcal / goals.kcal) * 100) : 0;
+            const proPct = goals.protein > 0 ? Math.min(100, (totals.protein / goals.protein) * 100) : 0;
+            const carbPct = goals.carbs > 0 ? Math.min(100, (totals.carbs / goals.carbs) * 100) : 0;
+            const fatPct = goals.fat > 0 ? Math.min(100, (totals.fat / goals.fat) * 100) : 0;
+
+            document.getElementById('macro-kcal-percent').textContent = `%${Math.round(goals.kcal > 0 ? (totals.kcal / goals.kcal) * 100 : 0)}`;
+
+            const barKcal = document.getElementById('bar-kcal');
+            barKcal.style.width = `${kcalPct}%`;
+            if (totals.kcal > goals.kcal) {
+                barKcal.className = 'h-full bg-rose-500 rounded-full progress-transition';
+            } else {
+                barKcal.className = 'h-full bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full progress-transition';
+            }
+
+            document.getElementById('bar-protein').style.width = `${proPct}%`;
+            document.getElementById('bar-carbs').style.width = `${carbPct}%`;
+            document.getElementById('bar-fat').style.width = `${fatPct}%`;
+        }
+
+        function updateRemaining(elId, diff, unit) {
+            const el = document.getElementById(elId);
+            const rounded = Math.abs(diff) % 1 === 0 ? Math.abs(diff) : Math.abs(diff).toFixed(1);
+            if (diff >= 0) {
+                el.textContent = `${rounded}${unit === 'kcal' ? ' kcal' : 'g'} kaldı`;
+                el.className = elId === 'rem-kcal' ? 'text-xs font-medium text-emerald-400' : 'text-[11px] text-zinc-400';
+            } else {
+                el.textContent = `${rounded}${unit === 'kcal' ? ' kcal' : 'g'} aşıldı`;
+                el.className = elId === 'rem-kcal' ? 'text-xs font-semibold text-rose-400' : 'text-[11px] font-medium text-rose-400';
+            }
+        }
+
+        function renderFoodList() {
+            const listEl = document.getElementById('food-list');
+            const countEl = document.getElementById('meal-count');
+            const data = getDayData(selectedDateKey);
+
+            countEl.textContent = `${data.meals.length} kayıt`;
+
+            if (data.meals.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-8 px-4 border border-dashed border-zinc-800 rounded-xl">
+                        <p class="text-sm text-zinc-500">Bu güne henüz öğün eklenmedi.</p>
+                        <p class="text-xs text-zinc-600 mt-1">Yukarıdaki formdan makro ekleyebilirsiniz.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = data.meals.map((meal) => `
+                <div class="flex items-center justify-between gap-3 bg-zinc-950/70 border border-zinc-800/80 rounded-xl p-3 hover:border-zinc-700 transition">
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold text-zinc-100 truncate">${escapeHtml(meal.name || 'İsimsiz Öğün')}</p>
+                        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] mt-1">
+                            <span class="text-blue-400 font-semibold">${meal.kcal} kcal</span>
+                            <span class="text-rose-400">P: ${meal.protein}g</span>
+                            <span class="text-amber-400">K: ${meal.carbs}g</span>
+                            <span class="text-sky-400">Y: ${meal.fat}g</span>
+                        </div>
+                    </div>
+                    <button onclick="deleteMeal('${meal.id}')" class="p-2 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition shrink-0" title="Sil">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            const title = document.getElementById('calendar-month-year');
+
+            const year = currentCalendarDate.getFullYear();
+            const month = currentCalendarDate.getMonth();
+
+            title.textContent = `${MONTHS_TR[month]} ${year}`;
+
+            // Ayın ilk gününün haftadaki sırası (Pazartesi=0 ... Pazar=6)
+            const firstDay = new Date(year, month, 1).getDay();
+            const startOffset = (firstDay + 6) % 7;
+
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            let html = '';
+
+            // Boş kutular
+            for (let i = 0; i < startOffset; i++) {
+                html += `<div class="aspect-square"></div>`;
+            }
+
+            // Günler
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateObj = new Date(year, month, day);
+                const key = formatDateKey(dateObj);
+                const data = dailyLogs[key];
+
+                const isSelected = key === selectedDateKey;
+                const isToday = key === todayKey;
+
+                const hasGym = data && data.gym;
+                const hasFF = data && data.fastFood;
+                const hasMeals = data && data.meals && data.meals.length > 0;
+
+                let cellClasses = 'relative aspect-square rounded-xl flex flex-col items-center justify-center transition-all cursor-pointer select-none border ';
+                if (isSelected) {
+                    cellClasses += 'bg-blue-600/20 border-blue-500 text-white font-bold shadow-sm shadow-blue-500/20';
+                } else if (isToday) {
+                    cellClasses += 'bg-zinc-800/80 border-zinc-600 text-white font-semibold hover:bg-zinc-800';
+                } else {
+                    cellClasses += 'bg-zinc-950/40 border-zinc-800/60 text-zinc-300 hover:bg-zinc-800/70 hover:border-zinc-700';
+                }
+
+                html += `
+                    <button type="button" onclick="selectDate('${key}')" class="${cellClasses}">
+                        <span class="text-xs sm:text-sm leading-none">${day}</span>
+                        <div class="flex items-center justify-center gap-0.5 mt-1.5 h-1.5">
+                            ${hasGym ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>' : ''}
+                            ${hasFF ? '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>' : ''}
+                            ${hasMeals ? '<span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>' : ''}
+                        </div>
+                    </button>
+                `;
+            }
+
+            grid.innerHTML = html;
+        }
+
+        // ==========================================
+        // KULLANICI ETKİLEŞİMLERİ
+        // ==========================================
+        function selectDate(key) {
+            selectedDateKey = key;
+            const d = parseDateKey(key);
+            if (d.getMonth() !== currentCalendarDate.getMonth() || d.getFullYear() !== currentCalendarDate.getFullYear()) {
+                currentCalendarDate = new Date(d.getFullYear(), d.getMonth(), 1);
+            }
+            renderAll();
+        }
+
+        function goToToday() {
+            selectedDateKey = todayKey;
+            currentCalendarDate = new Date();
+            currentCalendarDate.setDate(1);
+            renderAll();
+        }
+
+        function toggleGym() {
+            const data = ensureDayData(selectedDateKey);
+            data.gym = !data.gym;
+            saveLogs();
+            renderToggles();
+            renderCalendar();
+            showToast(data.gym ? 'Spor yapıldı olarak işaretlendi!' : 'Spor işareti kaldırıldı.');
+        }
+
+        function toggleFastFood() {
+            const data = ensureDayData(selectedDateKey);
+            data.fastFood = !data.fastFood;
+            saveLogs();
+            renderToggles();
+            renderCalendar();
+            showToast(data.fastFood ? 'Fast food yendi olarak işaretlendi.' : 'Temiz beslenme! Harika.');
+        }
+
+        function deleteMeal(id) {
+            const data = getDayData(selectedDateKey);
+            data.meals = data.meals.filter(m => m.id !== id);
+            saveLogs();
+            renderMacros();
+            renderFoodList();
+            renderCalendar();
+            showToast('Öğün silindi.');
+        }
+
+        // Yemek Ekleme Formu
+        document.getElementById('food-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const nameInput = document.getElementById('food-name');
+            const kcalInput = document.getElementById('food-kcal');
+            const proteinInput = document.getElementById('food-protein');
+            const carbsInput = document.getElementById('food-carbs');
+            const fatInput = document.getElementById('food-fat');
+
+            const meal = {
+                id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+                name: nameInput.value.trim(),
+                kcal: Number(kcalInput.value) || 0,
+                protein: Number(proteinInput.value) || 0,
+                carbs: Number(carbsInput.value) || 0,
+                fat: Number(fatInput.value) || 0
+            };
+
+            const data = ensureDayData(selectedDateKey);
+            data.meals.unshift(meal);
+            saveLogs();
+
+            // Formu temizle
+            nameInput.value = '';
+            kcalInput.value = '';
+            proteinInput.value = '';
+            carbsInput.value = '';
+            fatInput.value = '';
+
+            renderMacros();
+            renderFoodList();
+            renderCalendar();
+            showToast('Makro eklendi!');
+        });
+
+        // Takvim Ay Değiştirme
+        document.getElementById('btn-prev-month').addEventListener('click', () => {
+            currentCalendarDate.setMonth(currentCalendarDate.getMonth() - 1);
+            renderCalendar();
+        });
+
+        document.getElementById('btn-next-month').addEventListener('click', () => {
+            currentCalendarDate.setMonth(currentCalendarDate.getMonth() + 1);
+            renderCalendar();
+        });
+
+        // Bugüne Dön
+        document.getElementById('btn-go-today').addEventListener('click', goToToday);
+
+        // Hedefler Modalı
+        const goalsModal = document.getElementById('goals-modal');
+        function openGoalsModal() {
+            document.getElementById('input-goal-kcal').value = goals.kcal;
+            document.getElementById('input-goal-protein').value = goals.protein;
+            document.getElementById('input-goal-carbs').value = goals.carbs;
+            document.getElementById('input-goal-fat').value = goals.fat;
+            goalsModal.classList.remove('hidden');
+            goalsModal.classList.add('flex');
+        }
+        function closeGoalsModal() {
+            goalsModal.classList.add('hidden');
+            goalsModal.classList.remove('flex');
+        }
+
+        document.getElementById('btn-open-goals').addEventListener('click', openGoalsModal);
+        document.getElementById('btn-close-goals').addEventListener('click', closeGoalsModal);
+        document.getElementById('btn-cancel-goals').addEventListener('click', closeGoalsModal);
+        goalsModal.addEventListener('click', (e) => {
+            if (e.target === goalsModal) closeGoalsModal();
+        });
+
+        document.getElementById('goals-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            goals.kcal = Number(document.getElementById('input-goal-kcal').value) || DEFAULT_GOALS.kcal;
+            goals.protein = Number(document.getElementById('input-goal-protein').value) || 0;
+            goals.carbs = Number(document.getElementById('input-goal-carbs').value) || 0;
+            goals.fat = Number(document.getElementById('input-goal-fat').value) || 0;
+            saveGoals();
+            closeGoalsModal();
+            renderMacros();
+            showToast('Günlük hedefler güncellendi!');
+        });
+
+        // JSON Yedek Dışa Aktarma
+        document.getElementById('btn-export-json').addEventListener('click', () => {
+            try {
+                const backupData = {
+                    app: 'FitTrack',
+                    version: 1,
+                    exportedAt: new Date().toISOString(),
+                    goals: goals,
+                    dailyLogs: dailyLogs
+                };
+                const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `fittrack-yedek-${formatDateKey(new Date())}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('Yedek dosyası indirildi!');
+            } catch (err) {
+                console.error('Yedek dışa aktarma hatası:', err);
+                showToast('Yedek indirilirken bir hata oluştu.');
+            }
+        });
+
+        // JSON Yedek İçe Aktarma (Geri Yükleme)
+        document.getElementById('input-import-json').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                try {
+                    const parsed = JSON.parse(event.target.result);
+                    if (!parsed || typeof parsed !== 'object') {
+                        throw new Error('Geçersiz yedek formatı.');
+                    }
+
+                    if (parsed.dailyLogs && typeof parsed.dailyLogs === 'object') {
+                        dailyLogs = parsed.dailyLogs;
+                        saveLogs();
+                    }
+                    if (parsed.goals && typeof parsed.goals === 'object') {
+                        goals = { ...DEFAULT_GOALS, ...parsed.goals };
+                        saveGoals();
+                    }
+
+                    renderAll();
+                    closeGoalsModal();
+                    showToast('Yedek başarıyla geri yüklendi!');
+                } catch (err) {
+                    console.error('Yedek içe aktarma hatası:', err);
+                    showToast('Geçersiz JSON yedek dosyası!');
+                } finally {
+                    e.target.value = '';
+                }
+            };
+            reader.onerror = () => {
+                showToast('Dosya okunamadı.');
+                e.target.value = '';
+            };
+            reader.readAsText(file);
+        });
+
+        // Uygulamayı Başlat
+        window.onload = function() {
+            renderAll();
+        };
+    </script>
+</body>
+</html>
